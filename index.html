@@ -5,125 +5,108 @@
   <title>YouTube IFrame Player API 示例</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
- .video-container {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;    /* 占满整个视口高度 */
-      padding: 0 20px;  /* 可选：左右留一点间距 */
-      box-sizing: border-box;
-      
-    }
-      #clickCatcher {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: transparent;
-    cursor: pointer;
-    z-index: 10;
+  html,body{
+      margin:  0;
+      padding: 0;
+      height: 100vh;
   }
+ .video-container {
+      position: relative;
+      width: 90vw;
+      max-width: 1000px;
+      aspect-ratio: 16/9;      
+      position:absolute;
+        left:50%;  
+        top:50%;
+        transform: translate(-50%,-50%);
+   
+    }
+    #player {
+      width: 100%;
+      height: 100%;
+    }
+
+
   </style>
 </head>
 <body>
 
-  <!--<div class="video-container">-->
-  <!--  <div id="player"></div>-->
+  <div class="video-container">
+    <div id="player"></div>
+    <!--<div id="clickCatcher"></div>-->
+  </div>
 
-  <!--</div>-->
- <iframe id="video" class="float-start" width="560" height="315" src="https://www.youtube.com/embed/Ruuq2mJw3I4" title="YouTube video player"
-                    frameborder="0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowfullscreen></iframe>
   <script>
- 
+ function getQueryParam(name) {
+    const params = new URLSearchParams(window.location.search);
+    return params.get(name) || '';
+}
+var time=Number(getQueryParam('time'))?Number(getQueryParam('time')):10;
+
+
     // 2. 动态加载 YouTube IFrame API 脚本
-//     (function loadYouTubeAPI() {
-//       var tag = document.createElement('script');
-//       tag.src = "https://www.youtube.com/iframe_api";
-//       var firstScript = document.getElementsByTagName('script')[0];
-//       firstScript.parentNode.insertBefore(tag, firstScript);
-//     })();
+    (function loadYouTubeAPI() {
+      var tag = document.createElement('script');
+      tag.src = "https://www.youtube.com/iframe_api";
+      var firstScript = document.getElementsByTagName('script')[0];
+      firstScript.parentNode.insertBefore(tag, firstScript);
+    })();
 
-//     // 3. API 加载完成后会调用此函数，创建播放器实例
-//     var player;
-//     function onYouTubeIframeAPIReady() {
-//       player = new YT.Player('player', {
-//         videoId: 'Ruuq2mJw3I4',        // 要播放的视频 ID
-//         playerVars: {
-//           autoplay: 0,                  // 0：不自动播放；1：自动播放
-//           controls: 1,                  // 显示播放器控件
-//           rel: 0,                       // 0：播放完不推荐其它视频
-//           modestbranding: 1,             // 精简 YouTube Logo
-//           mute: 1,
-//           playsinline: 1 
-//         },
-//         events: {
-//           'onReady': onPlayerReady,
-//           'onStateChange': onPlayerStateChange
-//         }
-//       });
-//     }
-
-//     // 4. 播放器准备就绪后调用
-//     function onPlayerReady(event) {
-//     //   event.target.playVideo();
-//       // event.target.playVideo();    // 如需自动播放，可在此处调用
-//     }
-
-// const iframe = document.getElementById('player');
+    var player;
+    function onYouTubeIframeAPIReady() {
+      player = new YT.Player('player', {
+        videoId: getQueryParam('url'),        // 要播放的视频 ID
+        playerVars: {
+          autoplay: 0,                  // 0：不自动播放；1：自动播放
+          controls: 1,                  // 显示播放器控件
+          rel: 0,                       // 0：播放完不推荐其它视频
+          modestbranding: 1,             // 精简 YouTube Logo
+          mute: 1,
+          playsinline: 1 
+        },
+        events: {
+          'onReady': onPlayerReady,
+          'onStateChange': onPlayerStateChange
+        }
+      });
+    }
+    function onPlayerReady(event) {
+      event.target.playVideo();
+      event.target.unMute();  
+    }
 
 
+    var checkInterval;
+    
+    function onPlayerStateChange(event) {
+      // 播放开始
+      if (event.data === YT.PlayerState.PLAYING) {
+        // 每 500ms 检查一次当前播放时间
+        checkInterval = setInterval(function() {
+          var current = player.getCurrentTime();
+          if (current >= time) {
+           const clickId = getQueryParam('clickid');
+if (clickId) {
+    const postbackUrl = 'https://uiiyiuyrtr.xyz/pb/?hit=' + encodeURIComponent(clickId);
 
-// function handleIframeClick() {
-//   console.log('✔️ 侦测到 iframe 被点击');
-
-// }
-
-// // 在捕获阶段监听 mousedown 和 focus
-// document.addEventListener('mousedown', e => {
-//     console.log(e)
-//   if (e.target === iframe) handleIframeClick();
-// }, { capture: true });
-
-// iframe.addEventListener('focus', handleIframeClick);
-
-//     var checkInterval;
-//     function onPlayerStateChange(event) {
-//       // 播放开始
-//       if (event.data === YT.PlayerState.PLAYING) {
-//         // 每 500ms 检查一次当前播放时间
-//         checkInterval = setInterval(function() {
-//           var current = player.getCurrentTime();
-//           if (current >= 5) {
-//             console.log('已播放到 10 秒');
+    // 用 fetch 发起请求（不关心响应）
+    fetch(postbackUrl, {
+        method: 'GET',
+        mode: 'no-cors' // 避免跨域报错
+    })
+}
            
-//             clearInterval(checkInterval);
-//           }
-//         }, 2000);
-//       }
-//       if (event.data === YT.PlayerState.PAUSED ||
-//           event.data === YT.PlayerState.ENDED) {
-//         clearInterval(checkInterval);
-//       }
-//     }
-    
-    
-//     window.addEventListener("message", event => {
-//   const elem = document.activeElement;
-//   if (
-//     elem &&
-//     elem.tagName === "IFRAME" &&
-//     event.origin === "https://www.youtube.com"
-//   ) {
-//      console.log(6)
-//     function handleExit(e) {
-//         console.log(1)
-//     //   onUserExitPage();
-//     }
+            clearInterval(checkInterval);
+          }
+        }, 2000);
+      }
+      if (event.data === YT.PlayerState.PAUSED ||
+          event.data === YT.PlayerState.ENDED) {
+        clearInterval(checkInterval);
+      }
+    }
 
-//     // 绑定一次性的 beforeunload 监听
-//     window.addEventListener("beforeunload", handleExit, { once: true });
-//   }
-// });
+    
 
   </script>
 
